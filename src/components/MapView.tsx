@@ -4,6 +4,7 @@ import SweepMap from './SweepMap';
 import AddressSearch from './AddressSearch';
 import PredictionCard from './PredictionCard';
 import AspScheduleCard from './AspScheduleCard';
+import AppPromoRow from './AppPromoRow';
 import BlockStatus from './BlockStatus';
 import { useSweepData } from '../hooks/useSweepData';
 import { useEta } from '../hooks/useEta';
@@ -49,6 +50,7 @@ function DesktopSidebar() {
         )}
 
         <PredictionCard />
+        <AppPromoRow />
         <AspScheduleCard />
 
         {!userPhysicalId && !isLoading && (
@@ -307,6 +309,7 @@ function MobilePanel() {
 
           {/* Always rendered so panel height is stable for translateY math */}
           <PredictionCard />
+          <AppPromoRow />
           <AspScheduleCard />
           <BlockStatus />
 

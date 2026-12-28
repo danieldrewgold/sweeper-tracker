@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Box, Heading, Text, HStack, Link, Icon } from '@chakra-ui/react';
 import { useSweepStore } from '../store';
 import { useRoute } from '../hooks/useRoute';
 import { trackEvent } from '../services/analytics';
+import { SmartphoneIcon } from './AppPromoRow';
+import { APP_STORE_URL, currentAppPromoPlatform, showsPromoNavLink } from '../utils/appPromo';
 
 function BroomIcon(props: React.ComponentProps<typeof Icon>) {
   return (
@@ -24,6 +27,9 @@ function BroomIcon(props: React.ComponentProps<typeof Icon>) {
 export default function Header() {
   const clearUserBlock = useSweepStore((s) => s.clearUserBlock);
   const [route, navigate] = useRoute();
+  // Small App Store link: not on Android or iOS versions the app doesn't support.
+  // Wide screens only: on phones the existing pills already wrap, and the block row covers iPhone.
+  const [showAppLink] = useState(() => showsPromoNavLink(currentAppPromoPlatform()));
 
   const handleLogoClick = () => {
     clearUserBlock();
@@ -80,6 +86,29 @@ export default function Header() {
           >
             Buy me a coffee
           </Link>
+          {showAppLink && (
+            <Link
+              href={APP_STORE_URL}
+              isExternal
+              aria-label="SweepTracker iPhone app on the App Store"
+              data-testid="app-promo-nav"
+              display={{ base: 'none', md: 'inline-flex' }}
+              alignItems="center"
+              gap={1}
+              color="gray.400"
+              border="1px"
+              borderColor="gray.600"
+              px={3}
+              py={1}
+              borderRadius="full"
+              fontSize="xs"
+              fontWeight="medium"
+              _hover={{ color: 'orange.300', borderColor: 'orange.300', textDecoration: 'none' }}
+            >
+              <SmartphoneIcon boxSize={3} />
+              iPhone app
+            </Link>
+          )}
           <Box
             as="button"
             color={route === 'privacy' ? 'orange.300' : 'gray.400'}
