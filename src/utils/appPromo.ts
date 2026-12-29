@@ -7,7 +7,7 @@ export const APP_STORE_URL = 'https://apps.apple.com/us/app/sweeptracker/id68256
 
 export const APP_PROMO_COPY = {
   title: 'Now available on iPhone',
-  body: 'Get automatic street cleaning alerts for your block with SweepTracker Pro.',
+  body: 'Get street cleaning reminders for your block with SweepTracker Pro.',
   link: 'View on the App Store',
 } as const;
 
@@ -19,7 +19,7 @@ export const DISMISS_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * iphone: banner under the header.
+ * iphone: dismissible banner under the header, plus the header link at all times.
  * ipad: header link (the app also runs on iPad).
  * android: no promotion at all.
  * ios_too_old: an iPhone or iPad below the app's minimum iOS, so no promotion.
@@ -65,9 +65,19 @@ export function showsPromoBanner(platform: AppPromoPlatform): boolean {
   return platform === 'iphone';
 }
 
-/** The small header link: desktop and iPad. iPhones get the banner instead, so never both. */
+/** The header link: iPhone, iPad and desktop, at all times (on iPhone it sits above the banner until that is dismissed). */
 export function showsPromoNavLink(platform: AppPromoPlatform): boolean {
-  return platform === 'desktop' || platform === 'ipad';
+  return platform === 'iphone' || platform === 'ipad' || platform === 'desktop';
+}
+
+/**
+ * Whether App Store links open in a new tab. On iPhone and iPad, Safari hands apps.apple.com links
+ * straight to the App Store app, on the listing with its Get button, so they open in place like any
+ * link Safari passes to an app. Elsewhere there is no App Store app to hand off to: the web listing
+ * opens in a new tab and the map stays open.
+ */
+export function appStoreLinkOpensNewTab(platform: AppPromoPlatform): boolean {
+  return platform !== 'iphone' && platform !== 'ipad';
 }
 
 type ReadableStorage = Pick<Storage, 'getItem'>;
