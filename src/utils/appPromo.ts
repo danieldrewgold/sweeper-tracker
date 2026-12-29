@@ -23,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * ipad: header link (the app also runs on iPad).
  * android: no promotion at all.
  * ios_too_old: an iPhone or iPad below the app's minimum iOS, so no promotion.
- * desktop: everything else (header link only).
+ * desktop: everything else (dismissible banner plus the header link, like iPhone).
  */
 export type AppPromoPlatform = 'iphone' | 'ipad' | 'android' | 'ios_too_old' | 'desktop';
 
@@ -60,12 +60,12 @@ export function currentAppPromoPlatform(): AppPromoPlatform {
   return detectAppPromoPlatform(navigator.userAgent ?? '', navigator.maxTouchPoints ?? 0);
 }
 
-/** The dismissible banner is for iPhones that can install the app. */
+/** The dismissible banner: iPhones that can install the app, and desktop browsers. */
 export function showsPromoBanner(platform: AppPromoPlatform): boolean {
-  return platform === 'iphone';
+  return platform === 'iphone' || platform === 'desktop';
 }
 
-/** The header link: iPhone, iPad and desktop, at all times (on iPhone it sits above the banner until that is dismissed). */
+/** The header link: iPhone, iPad and desktop, at all times (on iPhone and desktop it sits above the banner until that is dismissed). */
 export function showsPromoNavLink(platform: AppPromoPlatform): boolean {
   return platform === 'iphone' || platform === 'ipad' || platform === 'desktop';
 }

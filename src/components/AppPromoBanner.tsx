@@ -44,7 +44,8 @@ const slideIn = keyframes`
 `;
 
 /**
- * Slim iPhone-only banner between the header and the map, so it shows even with the sheet collapsed.
+ * Slim banner between the header and the map, on iPhone and desktop browsers (never Android or iPad),
+ * so on phones it shows even with the sheet collapsed.
  * A dismissal hides it for 30 days on this device; the header's iPhone App link stays either way.
  */
 export default function AppPromoBanner() {
