@@ -26,15 +26,21 @@ function BroomIcon(props: React.ComponentProps<typeof Icon>) {
   );
 }
 
-/** The logo, always on one line at its original size. */
+/**
+ * A size that shrinks with the phone header's --hdr-scale (1 everywhere except phones too narrow for
+ * the full-size row), so the logo and links keep their proportions on every screen.
+ */
+const scaled = (px: number) => `calc(${px}px * var(--hdr-scale, 1))`;
+
+/** The logo, always on one line: 24px broom and 20px wordmark at full size. */
 function Logo() {
   return (
     <>
-      <BroomIcon boxSize={6} color="orange.300" />
-      <Heading size="md" fontWeight="bold" letterSpacing="-0.5px" color="orange.300">
+      <BroomIcon boxSize={scaled(24)} color="orange.300" />
+      <Heading size="md" fontSize={scaled(20)} fontWeight="bold" letterSpacing="-0.5px" color="orange.300">
         sweep
       </Heading>
-      <Heading size="md" fontWeight="900" letterSpacing="-0.5px">
+      <Heading size="md" fontSize={scaled(20)} fontWeight="900" letterSpacing="-0.5px">
         TRACKER
       </Heading>
     </>
@@ -45,25 +51,27 @@ function Logo() {
 const pillFace = {
   display: 'inline-flex',
   alignItems: 'center',
-  h: '32px',
-  px: 3,
+  h: scaled(32),
+  px: scaled(12),
   border: '1.5px solid',
   borderColor: 'orange.300',
   borderRadius: 'full',
   color: 'orange.300',
-  fontSize: '13px',
+  fontSize: scaled(13),
   fontWeight: 'semibold',
   whiteSpace: 'nowrap',
 } as const;
 
 /**
- * Phone layouts, roomiest first, all with the full-size logo and the full "iPhone App" label:
- * - full: one 48px row.
- * - tight: one 48px row with 12px side padding instead of 16px and 4px gaps instead of 8px and 6px.
- * - wrap: the links on a second row under the logo, 70px in all (the height of the header before
- *   this redesign), for screens where even tight is too wide.
+ * Phone layouts. The logo, Data, Tip jar and the "iPhone App" pill always share one 48px row:
+ * - full: full size (fits Plus and Pro Max iPhones).
+ * - tight: 12px side padding instead of 16px and 4px gaps instead of 8px and 6px, and the logo,
+ *   link text and pill shrunk together just enough to fit. Tap targets stay 44px.
+ * - wrap: links on a second row under the logo (70px), only if the row would have to shrink below
+ *   MIN_SCALE (heavy zoom).
  */
 type PhoneLayout = 'full' | 'tight' | 'wrap';
+const MIN_SCALE = 0.6;
 
 // Phone links: plain text, each tap target at least 44x44.
 const phoneLink = {
@@ -73,7 +81,7 @@ const phoneLink = {
   h: '44px',
   minW: '44px',
   px: 1,
-  fontSize: '13px',
+  fontSize: scaled(13),
   fontWeight: 'medium',
   whiteSpace: 'nowrap',
 } as const;
@@ -86,46 +94,56 @@ export default function Header() {
 
   const headerRef = useRef<HTMLDivElement>(null);
   const phoneLinksRef = useRef<HTMLDivElement>(null);
-  const dataRef = useRef<HTMLButtonElement>(null);
-  const tipJarRef = useRef<HTMLAnchorElement>(null);
   const pillRef = useRef<HTMLAnchorElement>(null);
   const logoMeasureRef = useRef<HTMLDivElement>(null);
+  const dataMeasureRef = useRef<HTMLDivElement>(null);
+  const tipJarMeasureRef = useRef<HTMLDivElement>(null);
   const pillMeasureRef = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<PhoneLayout>('full');
+  const [fit, setFit] = useState<{ layout: PhoneLayout; scale: number }>({ layout: 'full', scale: 1 });
+  const { layout, scale } = fit;
 
-  // Keep everything on one row when it fits beside the full-size logo, measured with the fonts this
+  // Fit the logo, Data, Tip jar and the pill on one row, measured at full size with the fonts this
   // device actually renders. Rechecked on resize and rotation.
   useLayoutEffect(() => {
     const header = headerRef.current;
     const links = phoneLinksRef.current;
-    const data = dataRef.current;
-    const tipJar = tipJarRef.current;
     const logo = logoMeasureRef.current;
+    const data = dataMeasureRef.current;
+    const tipJar = tipJarMeasureRef.current;
     const pillFaceMeasure = pillMeasureRef.current;
-    if (!header || !links || !data || !tipJar || !logo || !pillFaceMeasure) return;
-    const width = (el: Element | null) => (el ? el.getBoundingClientRect().width : 0);
+    if (!header || !links || !logo || !data || !tipJar || !pillFaceMeasure) return;
+    const width = (el: Element) => el.getBoundingClientRect().width;
+    const show = (next: PhoneLayout, nextScale = 1) =>
+      setFit((prev) => (prev.layout === next && prev.scale === nextScale ? prev : { layout: next, scale: nextScale }));
     const update = () => {
       if (width(links) === 0) {
-        setLayout('full'); // wide screens, where these links are hidden
+        show('full'); // wide screens, where these links are hidden
         return;
       }
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const hasPill = pillRef.current !== null; // no App Store link on Android
-      // Widths that don't change with the layout, so the answer never depends on the layout shown.
-      const content = width(logo) + width(data) + width(tipJar) + (hasPill ? width(pillFaceMeasure) : 0);
-      // Side padding, logo-to-links gap and the space before the pill, in each one-row layout.
-      const fullW = content + 2 * rem + 0.5 * rem + (hasPill ? 0.375 * rem : 0);
-      const tightW = content + 1.5 * rem + 0.25 * rem + (hasPill ? 0.125 * rem : 0);
+      // All measured at full size, from hidden copies, so the answer never depends on the layout shown.
+      // The logo and pill shrink in proportion; Data and Tip jar keep their 44px tap widths, so they
+      // are counted at full width, which they never exceed.
+      const shrinkable = width(logo) + (hasPill ? width(pillFaceMeasure) : 0);
+      const fixedLinks = width(data) + width(tipJar);
+      // Side padding, logo-to-links gap and the space before the pill, in each layout.
+      const fullSpacing = 2 * rem + 0.5 * rem + (hasPill ? 0.375 * rem : 0);
+      const tightSpacing = 1.5 * rem + 0.25 * rem + (hasPill ? 0.125 * rem : 0);
       const available = header.clientWidth;
-      if (fullW <= available) setLayout('full');
-      else if (tightW <= available) setLayout('tight');
-      else setLayout('wrap');
+      if (shrinkable + fixedLinks + fullSpacing <= available) {
+        show('full');
+        return;
+      }
+      const fitScale = Math.min(1, Math.floor(((available - tightSpacing - fixedLinks) / shrinkable) * 1000) / 1000);
+      if (fitScale >= MIN_SCALE) show('tight', fitScale);
+      else show('wrap');
     };
     // Nothing measured here changes size with the layout, so switching layouts can't flip it back and forth.
     update();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(update);
-    [header, links, data, tipJar, logo, pillFaceMeasure].forEach((el) => observer.observe(el));
+    [header, links, logo, data, tipJar, pillFaceMeasure].forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
 
@@ -146,6 +164,7 @@ export default function Header() {
       position="relative"
       bg="gray.800"
       color="white"
+      sx={{ '--hdr-scale': String(scale) }}
       px={{ base: layout === 'tight' ? 3 : 4, md: 4 }}
       // Phones, one row: 2px + 44px tap targets + 2px = 48px. Two rows: 1px + 24px logo + 44px + 1px = 70px.
       py={{ base: layout === 'wrap' ? '1px' : '2px', md: 3 }}
@@ -156,7 +175,7 @@ export default function Header() {
         columnGap={{ base: layout === 'tight' ? 1 : 2, md: 2 }}
         flexWrap={{ base: 'wrap', md: 'nowrap' }}
       >
-        <HStack spacing={2} cursor="pointer" onClick={handleLogoClick} _hover={{ opacity: 0.8 }} data-testid="header-logo">
+        <HStack spacing={scaled(8)} cursor="pointer" onClick={handleLogoClick} _hover={{ opacity: 0.8 }} data-testid="header-logo">
           <Logo />
         </HStack>
 
@@ -164,7 +183,6 @@ export default function Header() {
         <Flex ref={phoneLinksRef} display={{ base: 'flex', md: 'none' }} align="center" ml="auto" flexShrink={0}>
           <Box
             as="button"
-            ref={dataRef}
             {...phoneLink}
             color={route === 'data' ? 'white' : 'gray.400'}
             aria-current={route === 'data' ? 'page' : undefined}
@@ -174,7 +192,6 @@ export default function Header() {
             Data
           </Box>
           <Link
-            ref={tipJarRef}
             href={TIP_JAR_URL}
             isExternal
             onClick={() => trackEvent({ name: 'coffee_click' })}
@@ -276,11 +293,26 @@ export default function Header() {
         </HStack>
       </Flex>
 
-      {/* Hidden copies of the logo and the pill, measured to see whether everything fits on one row */}
-      <Box position="absolute" top={0} left={0} w="max-content" visibility="hidden" pointerEvents="none" aria-hidden="true">
-        <HStack ref={logoMeasureRef} spacing={2} w="max-content">
+      {/* Hidden full-size copies of the phone row's pieces, measured to fit the row to the screen */}
+      <Box
+        position="absolute"
+        top={0}
+        left={0}
+        w="max-content"
+        visibility="hidden"
+        pointerEvents="none"
+        aria-hidden="true"
+        sx={{ '--hdr-scale': '1' }}
+      >
+        <HStack ref={logoMeasureRef} spacing={scaled(8)} w="max-content">
           <Logo />
         </HStack>
+        <Box as="span" ref={dataMeasureRef} {...phoneLink}>
+          Data
+        </Box>
+        <Box as="span" ref={tipJarMeasureRef} {...phoneLink}>
+          Tip jar
+        </Box>
         <Box as="span" ref={pillMeasureRef} {...pillFace}>
           iPhone App
         </Box>
