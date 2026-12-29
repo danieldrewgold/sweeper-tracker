@@ -3,7 +3,7 @@ import { Box, Heading, Text, HStack, Link, Icon } from '@chakra-ui/react';
 import { useSweepStore } from '../store';
 import { useRoute } from '../hooks/useRoute';
 import { trackEvent } from '../services/analytics';
-import { SmartphoneIcon } from './AppPromoRow';
+import { SmartphoneIcon } from './AppPromoBanner';
 import { APP_STORE_URL, currentAppPromoPlatform, showsPromoNavLink } from '../utils/appPromo';
 
 function BroomIcon(props: React.ComponentProps<typeof Icon>) {
@@ -27,8 +27,8 @@ function BroomIcon(props: React.ComponentProps<typeof Icon>) {
 export default function Header() {
   const clearUserBlock = useSweepStore((s) => s.clearUserBlock);
   const [route, navigate] = useRoute();
-  // Small App Store link: not on Android or iOS versions the app doesn't support.
-  // Wide screens only: on phones the existing pills already wrap, and the block row covers iPhone.
+  // Small App Store link for desktop and iPad. iPhones get the banner instead (never both).
+  // Wide screens only: on phones the existing pills already wrap.
   const [showAppLink] = useState(() => showsPromoNavLink(currentAppPromoPlatform()));
 
   const handleLogoClick = () => {

@@ -19,10 +19,11 @@ export const DISMISS_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * iphone / ipad: can install the app (row + nav link).
+ * iphone: banner under the header.
+ * ipad: header link (the app also runs on iPad).
  * android: no promotion at all.
  * ios_too_old: an iPhone or iPad below the app's minimum iOS, so no promotion.
- * desktop: everything else (nav link only).
+ * desktop: everything else (header link only).
  */
 export type AppPromoPlatform = 'iphone' | 'ipad' | 'android' | 'ios_too_old' | 'desktop';
 
@@ -59,14 +60,14 @@ export function currentAppPromoPlatform(): AppPromoPlatform {
   return detectAppPromoPlatform(navigator.userAgent ?? '', navigator.maxTouchPoints ?? 0);
 }
 
-/** The dismissible row is for devices that can install the app. */
-export function showsPromoRow(platform: AppPromoPlatform): boolean {
-  return platform === 'iphone' || platform === 'ipad';
+/** The dismissible banner is for iPhones that can install the app. */
+export function showsPromoBanner(platform: AppPromoPlatform): boolean {
+  return platform === 'iphone';
 }
 
-/** The small header link shows everywhere except Android and iOS versions the app doesn't support. */
+/** The small header link: desktop and iPad. iPhones get the banner instead, so never both. */
 export function showsPromoNavLink(platform: AppPromoPlatform): boolean {
-  return platform !== 'android' && platform !== 'ios_too_old';
+  return platform === 'desktop' || platform === 'ipad';
 }
 
 type ReadableStorage = Pick<Storage, 'getItem'>;
@@ -87,7 +88,7 @@ export function isPromoDismissed(storage: ReadableStorage | null, now: number): 
   }
 }
 
-/** Record a dismissal. Returns false when storage is unavailable (the row then hides for this visit only). */
+/** Record a dismissal. Returns false when storage is unavailable (the banner then hides for this visit only). */
 export function recordPromoDismissal(storage: WritableStorage | null, now: number): boolean {
   try {
     if (!storage) return false;

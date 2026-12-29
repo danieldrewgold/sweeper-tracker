@@ -3,6 +3,7 @@ import { Flex, Box } from '@chakra-ui/react';
 import './App.css';
 import Header from './components/Header';
 import MapView from './components/MapView';
+import AppPromoBanner from './components/AppPromoBanner';
 import DataFactsPage from './components/DataFactsPage';
 import PrivacyPage from './components/PrivacyPage';
 import { useRoute } from './hooks/useRoute';
@@ -25,6 +26,7 @@ function AppContent() {
     return (
       <Flex h="100%" direction="column">
         <Header />
+        <AppPromoBanner />
         <MapView />
       </Flex>
     );
